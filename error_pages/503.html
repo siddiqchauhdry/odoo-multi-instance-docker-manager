@@ -1,0 +1,254 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="${THEME}">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>${SERVICE_PROVIDER} — System Maintenance</title>
+    <style>
+        :root,
+        [data-theme="dark"] {
+            --bg-page: #0f172a;
+            --bg-glow-1: rgba(56, 189, 248, 0.12);
+            --bg-glow-2: rgba(30, 41, 59, 0.9);
+            --surface: #1e293b;
+            --surface-inset: #0f172a;
+            --accent: #38bdf8;
+            --accent-muted: #0284c7;
+            --accent-hover: #7dd3fc;
+            --accent-contrast: #0f172a;
+            --accent-soft: rgba(56, 189, 248, 0.12);
+            --text-primary: #f8fafc;
+            --text-secondary: #94a3b8;
+            --border: rgba(148, 163, 184, 0.22);
+            --shadow: 0 20px 45px rgba(0, 0, 0, 0.45);
+            --track-bg: rgba(255, 255, 255, 0.08);
+        }
+
+        [data-theme="light"] {
+            --bg-page: #f1f5f9;
+            --bg-glow-1: rgba(37, 99, 235, 0.08);
+            --bg-glow-2: rgba(226, 232, 240, 0.7);
+            --surface: #ffffff;
+            --surface-inset: #f8fafc;
+            --accent: #2563eb;
+            --accent-muted: #60a5fa;
+            --accent-hover: #1d4ed8;
+            --accent-contrast: #ffffff;
+            --accent-soft: rgba(37, 99, 235, 0.09);
+            --text-primary: #0f172a;
+            --text-secondary: #475569;
+            --border: #e2e8f0;
+            --shadow: 0 18px 40px rgba(15, 23, 42, 0.08);
+            --track-bg: #e2e8f0;
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+        }
+
+        body {
+            background-color: var(--bg-page);
+            background-image:
+                radial-gradient(at 0% 0%, var(--bg-glow-1) 0px, transparent 55%),
+                radial-gradient(at 100% 100%, var(--bg-glow-2) 0px, transparent 55%);
+            color: var(--text-primary);
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 24px;
+        }
+
+        .card {
+            background-color: var(--surface);
+            border: 1px solid var(--border);
+            border-radius: 16px;
+            padding: 44px 38px;
+            max-width: 540px;
+            width: 100%;
+            text-align: center;
+            box-shadow: var(--shadow);
+            animation: fadeIn 0.5s ease-out;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0.95; transform: translateY(6px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .provider-brand {
+            display: inline-block;
+            font-size: 16px;
+            font-weight: 800;
+            letter-spacing: 1.5px;
+            color: var(--accent);
+            text-transform: uppercase;
+            margin-bottom: 20px;
+            padding-bottom: 12px;
+            border-bottom: 2px solid var(--accent-soft);
+        }
+
+        .status-badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            background: var(--accent-soft);
+            border: 1px solid var(--border);
+            color: var(--accent);
+            padding: 6px 16px;
+            border-radius: 20px;
+            font-size: 13px;
+            font-weight: 600;
+            margin-bottom: 22px;
+            letter-spacing: 0.4px;
+        }
+
+        .pulse-dot {
+            width: 8px;
+            height: 8px;
+            background-color: var(--accent);
+            border-radius: 50%;
+            box-shadow: 0 0 8px var(--accent);
+            animation: pulse 1.8s infinite;
+        }
+
+        @keyframes pulse {
+            0%, 100% { opacity: 1; transform: scale(1); }
+            50% { opacity: 0.3; transform: scale(1.3); }
+        }
+
+        h1 {
+            font-size: 26px;
+            font-weight: 700;
+            color: var(--text-primary);
+            margin-bottom: 12px;
+            letter-spacing: -0.01em;
+        }
+
+        p {
+            color: var(--text-secondary);
+            font-size: 15px;
+            line-height: 1.6;
+            margin-bottom: 26px;
+        }
+
+        .progress-box {
+            background-color: var(--surface-inset);
+            border: 1px solid var(--border);
+            border-radius: 10px;
+            padding: 16px;
+            margin-bottom: 26px;
+        }
+
+        .progress-header {
+            display: flex;
+            justify-content: space-between;
+            font-size: 13px;
+            color: var(--text-secondary);
+            margin-bottom: 10px;
+        }
+
+        .progress-bar-bg {
+            height: 6px;
+            background: var(--track-bg);
+            border-radius: 10px;
+            overflow: hidden;
+        }
+
+        .progress-bar-fill {
+            height: 100%;
+            width: 0%;
+            background: linear-gradient(90deg, var(--accent-muted), var(--accent));
+            border-radius: 10px;
+            transition: width 1s linear;
+        }
+
+        .btn {
+            padding: 12px 26px;
+            border-radius: 8px;
+            font-size: 14px;
+            font-weight: 600;
+            cursor: pointer;
+            text-decoration: none;
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            transition: all 0.2s ease;
+            border: none;
+        }
+
+        .btn-primary {
+            background-color: var(--accent);
+            color: var(--accent-contrast);
+        }
+
+        .btn-primary:hover {
+            background-color: var(--accent-hover);
+            transform: translateY(-1px);
+        }
+
+        .footer {
+            margin-top: 34px;
+            padding-top: 18px;
+            border-top: 1px solid var(--border);
+            font-size: 13px;
+            color: var(--text-secondary);
+        }
+    </style>
+</head>
+<body>
+    <div class="card">
+        <div class="provider-brand">${SERVICE_PROVIDER}</div>
+        <br>
+        <div class="status-badge">
+            <span class="pulse-dot"></span>
+            Scheduled Maintenance
+        </div>
+
+        <h1>Platform Under Maintenance</h1>
+        <p>We are currently performing routine enhancements to ensure performance, reliability, and security. We will be back online shortly.</p>
+
+        <div class="progress-box">
+            <div class="progress-header">
+                <span>Auto-Reconnecting</span>
+                <span id="countdown-text">Reconnecting in 15s</span>
+            </div>
+            <div class="progress-bar-bg">
+                <div class="progress-bar-fill" id="progress-fill"></div>
+            </div>
+        </div>
+
+        <button class="btn btn-primary" onclick="window.location.reload();">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M21.5 2v6h-6M21.34 15.57a10 10 0 1 1-.57-8.38l5.67-5.67"/></svg>
+            Check Now
+        </button>
+
+        <div class="footer">
+            <span>${SERVICE_PROVIDER}</span> &bull; Managed Cloud Service
+        </div>
+    </div>
+
+    <script>
+        let seconds = 15;
+        const total = 15;
+        const countText = document.getElementById('countdown-text');
+        const progressFill = document.getElementById('progress-fill');
+
+        function tick() {
+            const pct = ((total - seconds) / total) * 100;
+            progressFill.style.width = pct + '%';
+            countText.innerText = 'Reconnecting in ' + seconds + 's';
+            if (seconds <= 0) {
+                window.location.reload();
+            } else {
+                seconds--;
+                setTimeout(tick, 1000);
+            }
+        }
+        tick();
+    </script>
+</body>
+</html>

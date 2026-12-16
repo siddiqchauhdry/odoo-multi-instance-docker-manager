@@ -1,0 +1,127 @@
+# Odoo Instance Upstream Configuration
+upstream odoo_${INSTANCE_SAFE}_web {
+    server 127.0.0.1:${HTTP_PORT};
+}
+
+upstream odoo_${INSTANCE_SAFE}_chat {
+    server 127.0.0.1:${GEVENT_PORT};
+}
+
+# HTTP - Redirect to HTTPS and allow ACME Challenges
+server {
+    listen 80;
+    listen [::]:80;
+    server_name ${DOMAIN};
+
+    location /.well-known/acme-challenge/ {
+        root /var/www/html;
+        allow all;
+    }
+
+    location / {
+        return 301 https://$host$request_uri;
+    }
+}
+
+# HTTPS - Reverse Proxy & Security Hardening
+server {
+    listen 443 ssl http2;
+    listen [::]:443 ssl http2;
+    server_name ${DOMAIN};
+
+    # SSL Certificates (managed by Certbot)
+    ssl_certificate ${SSL_CERT_PATH};
+    ssl_certificate_key ${SSL_KEY_PATH};
+
+    # SSL Hardening
+    ssl_protocols TLSv1.2 TLSv1.3;
+    ssl_ciphers ECDHE-ECDSA-AES128-GCM-SHA256:ECDHE-RSA-AES128-GCM-SHA256:ECDHE-ECDSA-AES256-GCM-SHA384:ECDHE-RSA-AES256-GCM-SHA384:DHE-RSA-AES128-GCM-SHA256:DHE-RSA-AES256-GCM-SHA384;
+    ssl_prefer_server_ciphers off;
+    ssl_session_cache shared:SSL:10m;
+    ssl_session_timeout 1d;
+    ssl_session_tickets off;
+
+    # Security Headers
+    add_header X-Content-Type-Options nosniff always;
+    add_header X-Frame-Options "SAMEORIGIN" always;
+    add_header Referrer-Policy "strict-origin-when-cross-origin" always;
+    add_header Strict-Transport-Security "max-age=31536000; includeSubDomains" always;
+
+    # Logging
+    access_log /var/log/nginx/odoo_${INSTANCE_SAFE}_access.log combined;
+    error_log /var/log/nginx/odoo_${INSTANCE_SAFE}_error.log warn;
+
+    # Request Buffer & Timeout Tuning for Large Imports/Backups
+    client_max_body_size 350M;
+    proxy_read_timeout 900s;
+    proxy_connect_timeout 900s;
+    proxy_send_timeout 900s;
+    proxy_buffers 16 64k;
+    proxy_buffer_size 128k;
+
+    # Intercept only gateway/availability errors; pass Odoo's 403/404/500 responses intact
+    proxy_intercept_errors on;
+
+    # Gzip Compression
+    gzip on;
+    gzip_types text/css text/scss text/plain text/xml application/xml application/json application/javascript;
+    gzip_min_length 1000;
+
+    # BLOCK ALL DATABASE MANAGER ENDPOINTS EXTERNALLY
+    location ~* ^/web/database {
+        error_page 403 /403.html;
+        return 403;
+    }
+
+    # Longpolling / Gevent / WebSocket Proxying
+    location /longpolling {
+        proxy_pass http://odoo_${INSTANCE_SAFE}_chat;
+        proxy_buffering off;
+        proxy_set_header Host $host;
+        proxy_set_header X-Real-IP $remote_addr;
+        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+        proxy_set_header X-Forwarded-Proto $scheme;
+    }
+
+    location /websocket {
+        proxy_pass http://odoo_${INSTANCE_SAFE}_chat;
+        proxy_buffering off;
+        proxy_set_header Upgrade $http_upgrade;
+        proxy_set_header Connection "upgrade";
+        proxy_set_header Host $host;
+        proxy_set_header X-Real-IP $remote_addr;
+        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+        proxy_set_header X-Forwarded-Proto $scheme;
+    }
+
+    # Static Addon Caching
+    location ~* /web/static/ {
+        proxy_buffering on;
+        expires 864000;
+        proxy_pass http://odoo_${INSTANCE_SAFE}_web;
+        proxy_set_header Host $host;
+        proxy_set_header X-Real-IP $remote_addr;
+        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+        proxy_set_header X-Forwarded-Proto $scheme;
+    }
+
+    # Main Web Proxy
+    location / {
+        proxy_pass http://odoo_${INSTANCE_SAFE}_web;
+        proxy_set_header Host $host;
+        proxy_set_header X-Real-IP $remote_addr;
+        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+        proxy_set_header X-Forwarded-Proto $scheme;
+        proxy_redirect off;
+    }
+
+    # Custom Error Pages for Upstream Availability & Blocked DB Manager
+    error_page 502 /502.html;
+    error_page 503 /503.html;
+    error_page 504 /504.html;
+
+    location = /502.html { root /var/www/odoo-errors; internal; }
+    location = /503.html { root /var/www/odoo-errors; internal; }
+    location = /504.html { root /var/www/odoo-errors; internal; }
+    location = /403.html { root /var/www/odoo-errors; internal; }
+}

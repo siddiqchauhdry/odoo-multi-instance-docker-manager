@@ -1,0 +1,70 @@
+services:
+  db:
+    image: postgres:16-alpine
+    container_name: ${INSTANCE_NAME}-db
+    restart: unless-stopped
+    environment:
+      - POSTGRES_DB=postgres
+      - POSTGRES_USER=${DB_USER}
+      - POSTGRES_PASSWORD=${DB_PASSWORD}
+      - PGDATA=/var/lib/postgresql/data/pgdata
+    volumes:
+      - ./data/postgres:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${DB_USER} -d postgres"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+    networks:
+      - internal_net
+    logging:
+      driver: "json-file"
+      options:
+        max-size: "50m"
+        max-file: "5"
+    deploy:
+      resources:
+        limits:
+          memory: 2048M
+
+  odoo:
+    image: odoo:${ODOO_VERSION}
+    container_name: ${INSTANCE_NAME}-web
+    restart: unless-stopped
+    stop_grace_period: 30s
+    depends_on:
+      db:
+        condition: service_healthy
+    ports:
+      - "127.0.0.1:${HTTP_PORT}:8069"
+      - "127.0.0.1:${GEVENT_PORT}:8072"
+    volumes:
+      - ./odoo.conf:/etc/odoo/odoo.conf:ro
+      - ${COMMUNITY_SRC_PATH}:/mnt/odoo-community:ro
+      - ${COMMUNITY_SRC_PATH}/odoo:/usr/lib/python3/dist-packages/odoo:ro
+${ENTERPRISE_VOLUME_LINE}
+      - ./custom-addons:/mnt/custom-addons:rw
+      - ./python-libs:/mnt/python-libs:rw
+      - ./filestore:/var/lib/odoo:rw
+    environment:
+      - HOST=db
+      - USER=${DB_USER}
+      - PASSWORD=${DB_PASSWORD}
+      - PYTHONPATH=/mnt/python-libs
+    networks:
+      - internal_net
+    logging:
+      driver: "json-file"
+      options:
+        max-size: "50m"
+        max-file: "5"
+    deploy:
+      resources:
+        limits:
+          cpus: '${CPU_LIMIT}'
+          memory: ${MEMORY_LIMIT}
+
+networks:
+  internal_net:
+    driver: bridge
+    internal: false

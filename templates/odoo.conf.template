@@ -1,0 +1,34 @@
+[options]
+; Database Configuration
+db_host = db
+db_port = 5432
+db_user = ${DB_USER}
+db_password = ${DB_PASSWORD}
+db_name = ${DB_NAME}
+dbfilter = ^${DB_NAME}$
+list_db = False
+
+; Master Password for /web/database/manager
+admin_passwd = ${ADMIN_PASSWORD}
+
+; Addons Path & Data Directory
+addons_path = ${ADDONS_PATH}
+data_dir = /var/lib/odoo
+
+; Reverse Proxy & Network Configuration
+proxy_mode = True
+http_enable = True
+http_port = 8069
+gevent_port = 8072
+
+; Performance & Worker Configuration (sized for 4096M container limit)
+workers = ${WORKERS}
+max_cron_threads = 1
+limit_time_cpu = 600
+limit_time_real = 1200
+limit_memory_soft = 805306368
+limit_memory_hard = 1073741824
+
+; Security & Logging
+log_level = info
+without_demo = ${WITHOUT_DEMO}
